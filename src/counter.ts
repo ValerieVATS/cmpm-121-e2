@@ -20,6 +20,9 @@ type ShieldSnapshot = {
   missing: number;
 };
 
+const shieldEvents = new EventTarget();
+const shieldChanged = "shield-changed";
+
 function calculateShieldSnapshot(charge: number): ShieldSnapshot {
   return {
     charge,
@@ -53,12 +56,18 @@ function renderStats(snapshot: ShieldSnapshot) {
     `Shield charge: ${snapshot.charge} · Missing charge: ${snapshot.missing}`;
 }
 
+shieldEvents.addEventListener(shieldChanged, (event) => {
+  drawMeter((event as CustomEvent<ShieldSnapshot>).detail);
+});
+
 function setCount(next: number) {
   const bounded = Math.max(0, Math.min(shieldCapacity, next));
   if (bounded === count) return;
   count = bounded;
   const snapshot = calculateShieldSnapshot(count);
-  drawMeter(snapshot);
+  shieldEvents.dispatchEvent(
+    new CustomEvent<ShieldSnapshot>(shieldChanged, { detail: snapshot }),
+  );
   if (panel) updateStats(snapshot);
 }
 
