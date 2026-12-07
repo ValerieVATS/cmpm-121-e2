@@ -3,6 +3,10 @@ export {};
 const canvas = document.querySelector<HTMLCanvasElement>("#rover-canvas")!;
 const ctx = canvas.getContext("2d")!;
 const readout = document.querySelector<HTMLParagraphElement>("#rover-readout")!;
+const pendingList = document.querySelector<HTMLOListElement>("#rover-pending")!;
+const queueStatus = document.querySelector<HTMLParagraphElement>(
+  "#rover-queue-status",
+)!;
 type Direction = {
   name: string;
   dx: number;
@@ -21,11 +25,29 @@ let y = 2;
 let directionIndex = 0;
 
 type Command = {
+  label: string;
   execute(): void;
 };
 
+const pendingCommands: Command[] = [];
+
 function clampToGrid(coordinate: number): number {
   return Math.max(0, Math.min(gridSize - 1, coordinate));
+}
+
+function renderQueue() {
+  pendingList.replaceChildren(
+    ...pendingCommands.map((command) => {
+      const item = document.createElement("li");
+      item.textContent = command.label;
+      return item;
+    }),
+  );
+  queueStatus.textContent = pendingCommands.length === 0
+    ? "Empty · no pending commands"
+    : `${pendingCommands.length} pending command${
+      pendingCommands.length === 1 ? "" : "s"
+    }`;
 }
 
 function drawRover() {
@@ -53,6 +75,7 @@ function drawRover() {
 }
 
 const forwardCommand: Command = {
+  label: "Forward",
   execute() {
     const facing = directions[directionIndex];
     x = clampToGrid(x + facing.dx);
@@ -61,6 +84,7 @@ const forwardCommand: Command = {
 };
 
 const rightCommand: Command = {
+  label: "Right",
   execute() {
     directionIndex = (directionIndex + 1) % directions.length;
   },
@@ -71,16 +95,34 @@ function runCommand(command: Command) {
   drawRover();
 }
 
+function enqueueCommand(command: Command) {
+  pendingCommands.push(command);
+  renderQueue();
+}
+
 document.querySelector<HTMLButtonElement>("#rover-forward")!.onclick = () => {
-  runCommand(forwardCommand);
+  enqueueCommand(forwardCommand);
 };
 document.querySelector<HTMLButtonElement>("#rover-right")!.onclick = () => {
-  runCommand(rightCommand);
+  enqueueCommand(rightCommand);
+};
+document.querySelector<HTMLButtonElement>("#rover-run")!.onclick = () => {
+  while (pendingCommands.length > 0) {
+    runCommand(pendingCommands.shift()!);
+  }
+  renderQueue();
+};
+document.querySelector<HTMLButtonElement>("#rover-clear")!.onclick = () => {
+  pendingCommands.length = 0;
+  renderQueue();
 };
 document.querySelector<HTMLButtonElement>("#rover-reset")!.onclick = () => {
   x = 2;
   y = 2;
   directionIndex = 0;
+  pendingCommands.length = 0;
   drawRover();
+  renderQueue();
 };
 drawRover();
+renderQueue();
