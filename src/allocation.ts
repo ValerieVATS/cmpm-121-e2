@@ -19,6 +19,12 @@ type ShiftResult = {
   balance: number;
 };
 
+type SupplyRow = {
+  label: string;
+  amount: number;
+  barColor: string;
+};
+
 function calculateShift(producerCount: number): ShiftResult {
   const produced = producerCount * suppliesPerProducer;
   return {
@@ -50,13 +56,17 @@ function drawShift(shift: ShiftResult) {
     18,
     76,
   );
-  ctx.fillText(`Production: ${shift.produced}`, 18, 102);
-  ctx.fillStyle = "#27766b";
-  ctx.fillRect(18, 110, shift.produced * 14, 20);
-  ctx.fillStyle = "#233e43";
-  ctx.fillText(`Consumption: ${shift.needed}`, 18, 154);
-  ctx.fillStyle = "#a44d23";
-  ctx.fillRect(18, 162, shift.needed * 14, 20);
+  const rows: SupplyRow[] = [
+    { label: "Production", amount: shift.produced, barColor: "#27766b" },
+    { label: "Consumption", amount: shift.needed, barColor: "#a44d23" },
+  ];
+  rows.forEach((row, index) => {
+    const labelY = 102 + index * 52;
+    ctx.fillStyle = "#233e43";
+    ctx.fillText(`${row.label}: ${row.amount}`, 18, labelY);
+    ctx.fillStyle = row.barColor;
+    ctx.fillRect(18, labelY + 8, row.amount * 14, 20);
+  });
 }
 
 function updateShiftReadout(shift: ShiftResult) {
